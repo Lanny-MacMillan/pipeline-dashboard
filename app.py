@@ -421,10 +421,66 @@ def page_lab() -> None:
         plot(charts.treemap(tree))
 
 
+def page_forecast() -> None:
+    st.header("Forecast")
+    st.caption(
+        "Predicting daily taxi trips from last year, the calendar and the weather. "
+        "Tested on two months the model never saw before it is trusted with new days."
+    )
+    daily, effects = load("forecast_daily"), load("forecast_effects")
+    info = manifest()["pipelines"].get("forecast", {})
+    m = info.get("metrics", {})
+    future = daily[daily["segment"] == "future"]
+    snow = effects.set_index("term").loc["snow_in", "effect_pct"]
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Backtest error", f"{m.get('backtest_mape', 0):.1f}%", help="Average miss per day")
+    c2.metric(
+        "Simple baseline",
+        f"{m.get('baseline_mape', 0):.1f}%",
+        help="Same weekday one year earlier, unadjusted",
+    )
+    c3.metric("Days forecast", f"{len(future)}", help="Days with weather but no taxi data yet")
+    c4.metric("Each inch of snow", f"{snow:+.1f}%", help="Change in trips, all else equal")
+
+    with st.container(border=True):
+        st.subheader("Actual vs predicted trips")
+        st.caption(
+            f"Forecast runs {future['date'].min():%b %-d} – {future['date'].max():%b %-d}, "
+            "past the newest published taxi file. The shaded band is the 80% range."
+        )
+        plot(charts.forecast_chart(daily))
+
+    left, right = st.columns([3, 2])
+    with left.container(border=True):
+        st.subheader("What moves ridership")
+        st.caption(
+            "Effect on trips with everything else held equal. Lines show the 95% range; "
+            "gray bars could be zero."
+        )
+        plot(charts.effects_chart(effects))
+    with right.container(border=True):
+        st.subheader("How it works")
+        st.markdown(
+            f"""
+A linear regression on log(trips), refit every day by the pipeline.
+
+- **Starting point:** trips on the same weekday 52 weeks earlier. The model
+  gives it a weight of {m.get("last_year_weight", 0):.2f}.
+- **Adjusted for:** weekday, federal holidays, Christmas week, summer break
+  (July 1 to Labor Day), rain, snow and extreme temperatures.
+- **Tested on:** the last {m.get("backtest_days", 61)} days, held out of
+  training. It only publishes if it beats the simple baseline.
+- **Trained on:** {m.get("train_days", 0)} days. R² {m.get("r_squared", 0):.2f}.
+"""
+        )
+
+
 PAGES = {
     "Taxi vs weather": page_join,
     "NYC Taxi": page_taxi,
     "Chart lab": page_lab,
+    "Forecast": page_forecast,
     "Weather": page_weather,
     "Pipeline health": page_health,
 }

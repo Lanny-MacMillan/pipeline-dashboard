@@ -371,3 +371,109 @@ def treemap(tree: pd.DataFrame) -> go.Figure:
     )
     fig.update_layout(height=380, margin={"l": 8, "r": 8, "t": 28, "b": 8})
     return fig
+
+
+# ---------------------------------------------------------------- forecast
+
+
+def forecast_chart(daily: pd.DataFrame) -> go.Figure:
+    """Actual vs predicted trips, with the prediction band, backtest and future marked."""
+    accent, warm = COLORS["accent"], COLORS["warm"]
+    shown = daily[daily["date"] >= daily["date"].max() - pd.Timedelta(days=240)]
+    backtest = shown[shown["segment"] == "backtest"]
+    future = shown[shown["segment"] == "future"]
+    modeled = shown[shown["segment"] != "fit"]
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatter(
+            x=pd.concat([modeled["date"], modeled["date"][::-1]]),
+            y=pd.concat([modeled["upper"], modeled["lower"][::-1]]),
+            fill="toself",
+            fillcolor=rgba(accent, 0.14),
+            line={"width": 0},
+            hoverinfo="skip",
+            name="80% range",
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=shown["date"],
+            y=shown["actual"],
+            mode="lines",
+            line={"color": COLORS["muted"], "width": 1.4},
+            name="Actual",
+            hovertemplate="%{x|%a %b %-d}<br>Actual <b>%{y:,.0f}</b><extra></extra>",
+        )
+    )
+    for part, dash, name in [(backtest, "solid", "Backtest"), (future, "dot", "Forecast")]:
+        fig.add_trace(
+            go.Scatter(
+                x=part["date"],
+                y=part["predicted"],
+                mode="lines",
+                line={"color": accent, "width": 2, "dash": dash},
+                name=name,
+                customdata=part[["lower", "upper"]],
+                hovertemplate="%{x|%a %b %-d}<br>" + name + " <b>%{y:,.0f}</b><br>"
+                "range %{customdata[0]:,.0f} – %{customdata[1]:,.0f}<extra></extra>",
+            )
+        )
+    for part, label in [(backtest, "Backtest: model never saw these days"), (future, "Forecast")]:
+        if len(part):
+            fig.add_vrect(
+                x0=part["date"].min(),
+                x1=part["date"].max(),
+                fillcolor=rgba(warm if label == "Forecast" else accent, 0.05),
+                line_width=0,
+                annotation_text=label,
+                annotation_position="top left",
+                annotation_font={"size": 11, "color": COLORS["muted"]},
+            )
+    fig.update_layout(
+        height=420,
+        hovermode="x unified",
+        legend={"orientation": "h", "x": 0, "y": -0.12},
+        yaxis={"tickformat": "~s", "rangemode": "tozero"},
+        margin={"l": 48, "r": 16, "t": 28, "b": 40},
+    )
+    return fig
+
+
+def effects_chart(effects: pd.DataFrame) -> go.Figure:
+    """Each model effect as a percent change, with its 95% range."""
+    df = effects.iloc[::-1]
+    clear = (df["low_pct"] > 0) | (df["high_pct"] < 0)
+    colors = [
+        (COLORS["accent"] if v > 0 else COLORS["warm"]) if c else COLORS["faint"]
+        for v, c in zip(df["effect_pct"], clear)
+    ]
+    fig = go.Figure(
+        go.Bar(
+            x=df["effect_pct"],
+            y=df["label"],
+            orientation="h",
+            marker={"color": colors},
+            error_x={
+                "type": "data",
+                "symmetric": False,
+                "array": df["high_pct"] - df["effect_pct"],
+                "arrayminus": df["effect_pct"] - df["low_pct"],
+                "color": COLORS["muted"],
+                "thickness": 1,
+                "width": 4,
+            },
+            customdata=df[["low_pct", "high_pct"]],
+            hovertemplate="<b>%{y}</b><br>%{x:+.1f}% trips<br>"
+            "95% range %{customdata[0]:+.1f}% to %{customdata[1]:+.1f}%<extra></extra>",
+        )
+    )
+    fig.add_vline(x=0, line_color=COLORS["border"], line_width=1)
+    fig.update_layout(
+        height=340,
+        xaxis={"ticksuffix": "%", "zeroline": False},
+        yaxis={"showgrid": False},
+        margin={"l": 8, "r": 16, "t": 8, "b": 32},
+        bargap=0.35,
+    )
+    fig.update_yaxes(automargin=True)
+    return fig
