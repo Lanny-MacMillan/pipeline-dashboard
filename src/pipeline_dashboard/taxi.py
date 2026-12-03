@@ -1,8 +1,9 @@
 """NYC taxi pipeline: monthly TLC trip files -> cleaned daily aggregates.
 
 Incremental: only months not already processed are downloaded. Each raw file is
-millions of rows; DuckDB cleans and aggregates it, and only the small daily
-table plus a per-month cleaning report are kept.
+millions of rows; DuckDB cleans and aggregates it, and only small aggregate tables
+are kept: daily totals, trips by hour, trips by pickup zone, and a per-month
+cleaning report.
 """
 
 import tempfile
@@ -21,6 +22,9 @@ FILE_URL = "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{mon
 SOURCE = "NYC Taxi & Limousine Commission yellow taxi trip records"
 DAILY_OUTPUT = DATA_DIR / "taxi_daily.parquet"
 CLEANING_OUTPUT = DATA_DIR / "taxi_cleaning.parquet"
+HOURLY_OUTPUT = DATA_DIR / "taxi_hourly.parquet"
+ZONES_OUTPUT = DATA_DIR / "taxi_zones.parquet"
+ZONE_LOOKUP = Path(__file__).parent / "reference" / "taxi_zone_lookup.csv"
 
 # How far back to look for the newest published file (TLC publishes ~2 months late).
 MAX_PUBLISH_LAG_MONTHS = 6
@@ -35,7 +39,8 @@ WITH raw AS (
         fare_amount           AS fare,
         tip_amount            AS tip,
         total_amount          AS total,
-        payment_type
+        payment_type,
+        PULocationID          AS pickup_zone
     FROM read_parquet($path)
 ),
 labeled AS (
@@ -71,6 +76,27 @@ FROM trips
 WHERE reason = 'kept'
 GROUP BY 1
 ORDER BY 1
+"""
+
+# Sums rather than averages, so months and days can be combined later.
+HOURLY_SQL = """
+SELECT
+    CAST(pickup AS DATE)  AS date,
+    HOUR(pickup)          AS hour,
+    COUNT(*)              AS trips,
+    ROUND(SUM(fare), 2)   AS fare_sum
+FROM trips
+WHERE reason = 'kept'
+GROUP BY 1, 2
+ORDER BY 1, 2
+"""
+
+ZONES_SQL = """
+SELECT pickup_zone AS location_id, COUNT(*) AS trips
+FROM trips
+WHERE reason = 'kept'
+GROUP BY 1
+ORDER BY 2 DESC
 """
 
 CLEANING_SQL = "SELECT reason, COUNT(*) AS rows FROM trips GROUP BY 1 ORDER BY 2 DESC"
@@ -114,8 +140,15 @@ def download(month: str, dest: Path, session: requests.Session) -> Path:
     return dest
 
 
-def process_file(path: Path, month: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Clean one month of raw trips. Returns (daily aggregates, cleaning report)."""
+def zone_lookup() -> pd.DataFrame:
+    zones = pd.read_csv(ZONE_LOOKUP)
+    return zones.rename(
+        columns={"LocationID": "location_id", "Borough": "borough", "Zone": "zone"}
+    )[["location_id", "borough", "zone"]]
+
+
+def process_file(path: Path, month: str) -> dict[str, pd.DataFrame]:
+    """Clean one month of raw trips into daily, hourly, zone and cleaning tables."""
     start = month_start(month)
     con = duckdb.connect()
     con.execute(
@@ -123,17 +156,31 @@ def process_file(path: Path, month: str) -> tuple[pd.DataFrame, pd.DataFrame]:
         {"path": str(path), "start": start, "end": next_month(start)},
     )
     daily = con.execute(DAILY_SQL).df()
+    hourly = con.execute(HOURLY_SQL).df()
+    zones = con.execute(ZONES_SQL).df()
     cleaning = con.execute(CLEANING_SQL).df()
     con.close()
 
     daily["date"] = pd.to_datetime(daily["date"])
     daily["month"] = month
+    hourly["date"] = pd.to_datetime(hourly["date"])
+    hourly["hour"] = hourly["hour"].astype("int64")
+    hourly["trips"] = hourly["trips"].astype("int64")
+    hourly["month"] = month
+    zones["location_id"] = zones["location_id"].astype("int64")
+    zones["trips"] = zones["trips"].astype("int64")
+    zones = zones.merge(zone_lookup(), on="location_id", how="left")
+    zones[["borough", "zone"]] = zones[["borough", "zone"]].fillna("Unknown")
+    zones.insert(0, "month", month)
     cleaning.insert(0, "month", month)
     cleaning["rows"] = cleaning["rows"].astype("int64")
-    return daily, cleaning
+    return {"daily": daily, "hourly": hourly, "zones": zones, "cleaning": cleaning}
 
 
-def validate(daily: pd.DataFrame, cleaning: pd.DataFrame) -> list[checks.CheckResult]:
+def validate(
+    daily: pd.DataFrame, cleaning: pd.DataFrame, hourly: pd.DataFrame, zones: pd.DataFrame
+) -> list[checks.CheckResult]:
+    kept_rows = int(cleaning.loc[cleaning["reason"] == "kept", "rows"].sum())
     totals = cleaning.groupby("month")["rows"].sum()
     kept = cleaning[cleaning["reason"] == "kept"].groupby("month")["rows"].sum()
     kept_share = (kept / totals).fillna(0)
@@ -153,6 +200,19 @@ def validate(daily: pd.DataFrame, cleaning: pd.DataFrame) -> list[checks.CheckRe
                 worst >= 0.85,
                 f"worst month kept {worst:.1%} of raw rows (limit 85%)",
             ),
+            checks.unique(hourly, ["date", "hour"]),
+            checks.in_range(hourly, "hour", 0, 23),
+            checks.custom(
+                "hourly_matches_kept",
+                int(hourly["trips"].sum()) == kept_rows,
+                f"{int(hourly['trips'].sum()):,} hourly trips vs {kept_rows:,} kept rows",
+            ),
+            checks.unique(zones, ["month", "location_id"]),
+            checks.custom(
+                "zones_match_kept",
+                int(zones["trips"].sum()) == kept_rows,
+                f"{int(zones['trips'].sum()):,} zone trips vs {kept_rows:,} kept rows",
+            ),
         ]
     )
 
@@ -161,32 +221,46 @@ def run(session: requests.Session | None = None) -> dict:
     session = session or http_session()
     months = target_months(latest_published_month(session))
 
-    daily = read_parquet(DAILY_OUTPUT)
-    cleaning = read_parquet(CLEANING_OUTPUT)
-    done = set(cleaning["month"]) if cleaning is not None else set()
+    outputs = {
+        "daily": DAILY_OUTPUT,
+        "hourly": HOURLY_OUTPUT,
+        "zones": ZONES_OUTPUT,
+        "cleaning": CLEANING_OUTPUT,
+    }
+    tables = {name: read_parquet(path) for name, path in outputs.items()}
+
+    # A month counts as done only if every table already has it, so adding a new
+    # table backfills it automatically.
+    done = set(months)
+    for table in tables.values():
+        done &= set(table["month"]) if table is not None else set()
     todo = [m for m in months if m not in done]
 
-    new_daily, new_cleaning = [], []
+    new = {name: [] for name in outputs}
     with tempfile.TemporaryDirectory() as tmp:
         for month in todo:
             path = download(month, Path(tmp) / f"{month}.parquet", session)
-            d, c = process_file(path, month)
+            for name, frame in process_file(path, month).items():
+                new[name].append(frame)
             path.unlink()
-            new_daily.append(d)
-            new_cleaning.append(c)
 
-    daily = pd.concat([f for f in [daily, *new_daily] if f is not None], ignore_index=True)
-    cleaning = pd.concat([f for f in [cleaning, *new_cleaning] if f is not None], ignore_index=True)
+    for name, table in tables.items():
+        # Drop reprocessed months before adding them back, and keep the rolling window.
+        old = [table[~table["month"].isin(todo)]] if table is not None else []
+        combined = pd.concat([*old, *new[name]], ignore_index=True)
+        tables[name] = combined[combined["month"].isin(months)]
 
-    # Keep only the rolling window of months.
-    daily = daily[daily["month"].isin(months)].sort_values("date").reset_index(drop=True)
-    cleaning = cleaning[cleaning["month"].isin(months)].sort_values(
-        ["month", "rows"], ascending=[True, False]
-    )
+    daily = tables["daily"].sort_values("date").reset_index(drop=True)
+    hourly = tables["hourly"].sort_values(["date", "hour"]).reset_index(drop=True)
+    zones = tables["zones"].sort_values(["month", "trips"], ascending=[True, False])
+    zones = zones.reset_index(drop=True)
+    cleaning = tables["cleaning"].sort_values(["month", "rows"], ascending=[True, False])
     cleaning = cleaning.reset_index(drop=True)
 
-    results = validate(daily, cleaning)
+    results = validate(daily, cleaning, hourly, zones)
     write_parquet(daily, DAILY_OUTPUT)
+    write_parquet(hourly, HOURLY_OUTPUT)
+    write_parquet(zones, ZONES_OUTPUT)
     write_parquet(cleaning, CLEANING_OUTPUT)
     return {
         "rows": len(daily),
