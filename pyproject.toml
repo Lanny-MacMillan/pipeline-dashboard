@@ -1,0 +1,33 @@
+[project]
+name = "pipeline-dashboard"
+version = "0.1.0"
+description = "Python data pipelines (NYC taxi + weather) with data-quality checks and a Streamlit dashboard"
+authors = [{ name = "Lanny MacMillan" }]
+requires-python = ">=3.12"
+dependencies = [
+    "altair>=6.3.0",
+    "duckdb>=2.0.1",
+    "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
+    "requests>=2.34.2",
+    "streamlit>=1.68.0",
+]
+
+[project.scripts]
+run-pipelines = "pipeline_dashboard.run:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
