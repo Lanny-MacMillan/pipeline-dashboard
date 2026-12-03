@@ -27,8 +27,9 @@ CITIES = [
 WEATHER_START = "2024-01-01"
 
 # How many monthly taxi files to keep. Each raw file is ~65 MB, but only small
-# daily aggregates are stored, so the published data stays tiny.
-TAXI_MONTHS = 12
+# daily aggregates are stored, so the published data stays tiny. Two years lets
+# the forecast see every month at least once before it is tested on it.
+TAXI_MONTHS = 24
 
 # Which city's weather the taxi join uses.
 TAXI_CITY = "nyc"
