@@ -14,18 +14,19 @@ import time
 import traceback
 from datetime import UTC, datetime
 
-from . import taxi, taxi_weather, weather
+from . import forecast, taxi, taxi_weather, weather
 from .checks import DataQualityError
 from .config import DATA_DIR
 from .io import read_json, write_json
 
 MANIFEST = DATA_DIR / "manifest.json"
 
-# Order matters: the join reads the outputs of the first two.
+# Order matters: the join reads the first two, and the forecast reads the join.
 PIPELINES = {
     "weather": weather.run,
     "taxi": taxi.run,
     "taxi_weather": taxi_weather.run,
+    "forecast": forecast.run,
 }
 
 
