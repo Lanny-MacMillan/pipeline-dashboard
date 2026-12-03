@@ -1,0 +1,173 @@
+{
+  "pipelines": {
+    "weather": {
+      "last_run": "2026-12-03T14:14:57+00:00",
+      "rows": 4244,
+      "source": "Open-Meteo historical weather API (open-meteo.com, CC BY 4.0)",
+      "covers": "2024-01-01 to 2026-11-26",
+      "checks": [
+        {
+          "name": "not_empty",
+          "passed": true,
+          "detail": "4,244 rows"
+        },
+        {
+          "name": "no_nulls",
+          "passed": true,
+          "detail": "no nulls"
+        },
+        {
+          "name": "unique(city + date)",
+          "passed": true,
+          "detail": "0 duplicate rows"
+        },
+        {
+          "name": "range(temp_max_f)",
+          "passed": true,
+          "detail": "all within -60..130"
+        },
+        {
+          "name": "range(temp_min_f)",
+          "passed": true,
+          "detail": "all within -60..130"
+        },
+        {
+          "name": "range(precip_in)",
+          "passed": true,
+          "detail": "all within 0..20"
+        },
+        {
+          "name": "range(snow_in)",
+          "passed": true,
+          "detail": "all within 0..60"
+        },
+        {
+          "name": "range(wind_max_mph)",
+          "passed": true,
+          "detail": "all within 0..200"
+        },
+        {
+          "name": "min_below_max",
+          "passed": true,
+          "detail": "daily low never above daily high"
+        },
+        {
+          "name": "no_date_gaps",
+          "passed": true,
+          "detail": "every day present"
+        },
+        {
+          "name": "fresh",
+          "passed": true,
+          "detail": "latest 2026-11-26 (7 days old, limit 14)"
+        }
+      ],
+      "status": "success",
+      "last_success": "2026-12-03T14:14:57+00:00",
+      "duration_s": 1.7
+    },
+    "taxi": {
+      "last_run": "2026-12-03T14:14:59+00:00",
+      "rows": 365,
+      "raw_rows": 46494548,
+      "months_processed_this_run": [
+        "2025-10",
+        "2025-11",
+        "2025-12",
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09"
+      ],
+      "source": "NYC Taxi & Limousine Commission yellow taxi trip records",
+      "covers": "2025-10 to 2026-09",
+      "checks": [
+        {
+          "name": "not_empty",
+          "passed": true,
+          "detail": "365 rows"
+        },
+        {
+          "name": "no_nulls",
+          "passed": true,
+          "detail": "no nulls"
+        },
+        {
+          "name": "unique(date)",
+          "passed": true,
+          "detail": "0 duplicate rows"
+        },
+        {
+          "name": "range(trips)",
+          "passed": true,
+          "detail": "all within 1000..500000"
+        },
+        {
+          "name": "range(avg_fare)",
+          "passed": true,
+          "detail": "all within 3..200"
+        },
+        {
+          "name": "range(avg_distance_mi)",
+          "passed": true,
+          "detail": "all within 0.1..50"
+        },
+        {
+          "name": "range(avg_tip_pct)",
+          "passed": true,
+          "detail": "all within 0..100"
+        },
+        {
+          "name": "no_date_gaps",
+          "passed": true,
+          "detail": "every day present"
+        },
+        {
+          "name": "kept_share",
+          "passed": true,
+          "detail": "worst month kept 87.1% of raw rows (limit 85%)"
+        }
+      ],
+      "status": "success",
+      "last_success": "2026-12-03T14:14:59+00:00",
+      "duration_s": 56.4
+    },
+    "taxi_weather": {
+      "last_run": "2026-12-03T14:15:55+00:00",
+      "rows": 365,
+      "source": "Joined from the taxi and weather pipelines",
+      "covers": "2025-10-01 to 2026-09-30",
+      "checks": [
+        {
+          "name": "not_empty",
+          "passed": true,
+          "detail": "365 rows"
+        },
+        {
+          "name": "unique(date)",
+          "passed": true,
+          "detail": "0 duplicate rows"
+        },
+        {
+          "name": "join_complete",
+          "passed": true,
+          "detail": "365 joined days of 365 days both sources cover"
+        },
+        {
+          "name": "no_nulls",
+          "passed": true,
+          "detail": "no nulls"
+        }
+      ],
+      "status": "success",
+      "last_success": "2026-12-03T14:15:55+00:00",
+      "duration_s": 0.0
+    }
+  },
+  "generated_at": "2026-12-03T14:15:55+00:00"
+}
