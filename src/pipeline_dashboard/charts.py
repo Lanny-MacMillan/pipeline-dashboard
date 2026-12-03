@@ -216,15 +216,22 @@ def sankey(flow: dict) -> go.Figure:
         labels.append(f"{count} other rules {fmt_count(other)}")
         targets.append(len(labels) - 1)
         values.append(other)
+    # Fixed positions: removed rows branch off a third of the way across, so its label
+    # sits clear of the reason labels in the last column.
+    n_reasons = len(labels) - 3
+    xs = [0.001, 0.999, 0.3] + [0.999] * n_reasons
+    ys = [0.45, 0.36, 0.9] + [0.76 + 0.23 * i / max(n_reasons - 1, 1) for i in range(n_reasons)]
     fig = go.Figure(
         go.Sankey(
-            arrangement="snap",
+            arrangement="fixed",
             valueformat=",",
             node={
                 "label": labels,
                 "pad": 18,
                 "thickness": 12,
                 "line": {"width": 0},
+                "x": xs,
+                "y": ys,
                 "color": [COLORS["faint"], accent] + [warm] * (len(labels) - 2),
                 "hovertemplate": "%{label}<extra></extra>",
             },
@@ -239,7 +246,7 @@ def sankey(flow: dict) -> go.Figure:
         )
     )
     fig.update_layout(
-        height=360,
+        height=400,
         margin={"l": 8, "r": 8, "t": 12, "b": 12},
         font={"family": FONT, "size": 11, "color": COLORS["text"]},
     )
@@ -295,6 +302,7 @@ def polar_clock(profile: pd.DataFrame) -> go.Figure:
                     "tickprefix": "$",
                     "thickness": 8,
                     "len": 0.7,
+                    "x": 1.12,
                     "outlinewidth": 0,
                     "tickfont": {"size": 10},
                 },
@@ -305,7 +313,7 @@ def polar_clock(profile: pd.DataFrame) -> go.Figure:
     )
     fig.update_layout(
         height=380,
-        margin={"l": 30, "r": 30, "t": 24, "b": 24},
+        margin={"l": 56, "r": 70, "t": 24, "b": 24},
         polar={
             "bgcolor": "rgba(0,0,0,0)",
             "angularaxis": {
