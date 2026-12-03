@@ -1,0 +1,44 @@
+name: Run pipelines
+
+on:
+  schedule:
+    - cron: "0 11 * * *" # daily, 11:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pipelines
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+
+      - name: Unit tests
+        run: uv run pytest -q
+
+      - name: Run pipelines
+        id: pipelines
+        run: uv run run-pipelines
+
+      # Runs even when a pipeline failed, so the manifest (and the dashboard's
+      # health page) records the failure. Data files are only rewritten on success.
+      - name: Publish data
+        if: always() && steps.pipelines.outcome != 'skipped'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No data changes"
+          else
+            git commit -m "data: refresh $(date -u +%F)"
+            git push
+          fi

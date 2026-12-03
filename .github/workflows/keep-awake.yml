@@ -1,0 +1,23 @@
+name: Keep app awake
+
+# Streamlit Community Cloud sleeps apps after ~12 hours without visitors.
+# This visits the app every 6 hours and clicks the wake button if it's asleep.
+# Set the repository variable APP_URL (Settings > Variables) once the app is deployed.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    if: vars.APP_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install browser
+        run: uv run --no-project --with playwright playwright install --with-deps chromium
+      - name: Visit app
+        run: uv run --no-project --with playwright python scripts/keep_awake.py "${{ vars.APP_URL }}"
