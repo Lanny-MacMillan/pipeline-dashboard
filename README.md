@@ -15,7 +15,7 @@ NYC TLC files ───> taxi pipeline ─────┘
 | Pipeline | Source | What it does |
 | --- | --- | --- |
 | `weather` | [Open-Meteo](https://open-meteo.com/) historical API | Daily high/low, precipitation, snow and wind for each city in `config.py`. Full refresh. |
-| `taxi` | [NYC TLC trip records](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) | Downloads monthly yellow-cab files (~4M trips each), cleans them with DuckDB, keeps daily aggregates. Incremental: only new months are downloaded. Rolling 12-month window. |
+| `taxi` | [NYC TLC trip records](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) | Downloads monthly yellow-cab files (~4M trips each), cleans them with DuckDB, keeps daily, hourly and per-pickup-zone aggregates. Incremental: only new months are downloaded. Rolling 12-month window. |
 | `taxi_weather` | the two above | Joins taxi days to NYC weather to compare ridership on rainy and dry days. |
 
 ### Cleaning (taxi)
@@ -30,8 +30,16 @@ Every raw trip gets the first rule it breaks, or `kept`. The dashboard shows the
 
 Each pipeline runs checks before publishing: not empty, no nulls, unique keys, values in range,
 no missing days, fresh enough, plus pipeline-specific ones (daily low ≤ high, ≥ 85% of raw taxi
-rows kept, the join covers every overlapping day). If any check fails, nothing is written, the
+rows kept, hourly and zone totals add up to exactly the kept rows, the join covers every overlapping
+day). If any check fails, nothing is written, the
 last good data stays live, and `data/manifest.json` records the failure for the health page.
+
+## Dashboard
+
+Pages for each pipeline, a health page that reads the manifest, and a **Chart lab** with
+interactive Plotly views of the taxi data: a 3D weekday × hour surface, a Sankey of where the raw
+rows go during cleaning, a calendar heatmap, a 24-hour polar clock and a borough/zone treemap.
+Dark theme throughout (`.streamlit/config.toml` and `src/pipeline_dashboard/theme.py`).
 
 ## Run it locally
 
@@ -58,4 +66,5 @@ Add a city: append it to `CITIES` in `src/pipeline_dashboard/config.py`.
 
 Weather data by [Open-Meteo.com](https://open-meteo.com/), licensed
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Trip data from the NYC Taxi & Limousine
-Commission.
+Commission. Taxi zone names from the TLC taxi zone lookup table
+(`src/pipeline_dashboard/reference/`).
