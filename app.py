@@ -8,7 +8,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from pipeline_dashboard import theme
+from pipeline_dashboard import charts, theme
 
 DATA = Path(__file__).parent / "data"
 RAINY_IN = 0.1
@@ -158,8 +158,15 @@ def page_taxi() -> None:
         .encode(
             x=alt.X("date:T", title=None),
             y=alt.Y("value:Q", title="trips"),
-            color=alt.Color("series:N", title=None),
-            opacity=alt.condition("datum.series == 'Daily trips'", alt.value(0.35), alt.value(1)),
+            color=alt.Color(
+                "series:N",
+                title=None,
+                scale=alt.Scale(
+                    domain=["Daily trips", "7-day average"], range=[C["faint"], C["accent"]]
+                ),
+                legend=alt.Legend(orient="top", direction="horizontal"),
+            ),
+            opacity=alt.condition("datum.series == 'Daily trips'", alt.value(0.6), alt.value(1)),
             tooltip=["date:T", "series:N", alt.Tooltip("value:Q", format=",")],
         ),
         width="stretch",
@@ -340,9 +347,84 @@ def page_health() -> None:
             )
 
 
+PLOTLY_CONFIG = {"displayModeBar": False}
+
+
+def plot(fig) -> None:
+    st.plotly_chart(fig, width="stretch", config=PLOTLY_CONFIG)
+
+
+def page_lab() -> None:
+    st.header("Chart lab")
+    st.caption("The same cleaned taxi data, drawn six ways. Drag the 3D charts to rotate them.")
+
+    hourly = load("taxi_hourly")
+    matrix = charts.weekday_hour(hourly)
+    peak_day, peak_hour = matrix.stack().idxmax()
+
+    with st.container(border=True):
+        head, toggle = st.columns([3, 1], vertical_alignment="center")
+        head.subheader("When the city rides")
+        head.caption(
+            f"Average trips by weekday and hour. Busiest: {peak_day} "
+            f"{charts.hour_label(peak_hour)}, {matrix.loc[peak_day, peak_hour]:,.0f} trips."
+        )
+        view = toggle.segmented_control(
+            "View", ["3D", "Heatmap"], default="3D", key="lab_view", label_visibility="collapsed"
+        )
+        plot(charts.surface(matrix, three_d=view != "Heatmap"))
+
+    left, right = st.columns(2)
+    with left.container(border=True):
+        flow = charts.cleaning_flow(load("taxi_cleaning"))
+        st.subheader("Where the raw rows go")
+        st.caption(
+            f"{flow['raw']:,} rows in, {flow['kept'] / flow['raw']:.1%} kept. "
+            "Each removed row is tagged with the first rule it breaks."
+        )
+        plot(charts.sankey(flow))
+    with right.container(border=True):
+        st.subheader("A year of days")
+        metric = st.segmented_control(
+            "Metric",
+            list(charts.CALENDAR_METRICS),
+            default="Trips",
+            key="lab_calendar",
+            label_visibility="collapsed",
+        )
+        daily = load("taxi_daily")
+        low = daily.loc[daily["trips"].idxmin()]
+        st.caption(f"Quietest day: {low['date']:%b %-d, %Y} with {low['trips']:,} trips.")
+        plot(charts.calendar(daily, metric or "Trips"))
+
+    left, right = st.columns(2)
+    with left.container(border=True):
+        profile = charts.hour_profile(hourly)
+        busy = profile.loc[profile["trips"].idxmax()]
+        pricey = profile.loc[profile["avg_fare"].idxmax()]
+        st.subheader("The 24-hour clock")
+        st.caption(
+            f"Trips per hour, colored by fare. Peak at {charts.hour_label(int(busy['hour']))}; "
+            f"fares top out at {charts.hour_label(int(pricey['hour']))} "
+            f"(${pricey['avg_fare']:.2f})."
+        )
+        plot(charts.polar_clock(profile))
+    with right.container(border=True):
+        tree = charts.zone_tree(load("taxi_zones"))
+        boroughs = tree[tree["kind"] == "borough"]
+        manhattan = boroughs.loc[boroughs["label"] == "Manhattan", "trips"].sum()
+        st.subheader("Where pickups start")
+        st.caption(
+            f"Manhattan is {manhattan / boroughs['trips'].sum():.0%} of pickups. "
+            "Click a borough to zoom in."
+        )
+        plot(charts.treemap(tree))
+
+
 PAGES = {
     "Taxi vs weather": page_join,
     "NYC Taxi": page_taxi,
+    "Chart lab": page_lab,
     "Weather": page_weather,
     "Pipeline health": page_health,
 }

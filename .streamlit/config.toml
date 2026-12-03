@@ -5,7 +5,8 @@ backgroundColor = "#08090B"
 secondaryBackgroundColor = "#0F1013"
 textColor = "#ECEDEF"
 borderColor = "#1F2126"
-font = "sans-serif"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
 
 [server]
 headless = true

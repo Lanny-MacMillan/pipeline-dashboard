@@ -36,14 +36,11 @@ FONT = "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
 CSS = f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
-html, body, [class*="st-"], .stMarkdown, .stCaption {{
-    font-family: {FONT};
-    font-feature-settings: 'tnum' 1, 'cv11' 1;
-}}
+html, body, .stApp {{ font-feature-settings: 'tnum' 1, 'cv11' 1; }}
 .block-container {{ padding-top: 2.2rem; max-width: 1360px; }}
 h1, h2, h3 {{ letter-spacing: -0.02em; font-weight: 600 !important; }}
-h1 {{ font-size: 1.6rem !important; }}
-h2 {{ font-size: 1.15rem !important; }}
+h1 {{ font-size: 1.5rem !important; }}
+h2 {{ font-size: 1.45rem !important; }}
 h3 {{ font-size: 1rem !important; }}
 [data-testid="stMetric"] {{
     background: {COLORS["surface"]};
