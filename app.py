@@ -8,10 +8,15 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from pipeline_dashboard import theme
+
 DATA = Path(__file__).parent / "data"
 RAINY_IN = 0.1
 
 st.set_page_config(page_title="Pipeline Dashboard", page_icon="📊", layout="wide")
+theme.register()
+st.markdown(theme.CSS, unsafe_allow_html=True)
+C = theme.COLORS
 
 
 @st.cache_data(ttl=600)
@@ -62,7 +67,7 @@ def line(df, x, y, title, color=None, y_title=None):
 
 
 def page_weather() -> None:
-    st.header("🌦️ Weather")
+    st.header("Weather")
     st.write("Daily weather history per city from the Open-Meteo archive, refreshed daily.")
     df = load("weather_daily")
 
@@ -125,7 +130,7 @@ def page_weather() -> None:
 
 
 def page_taxi() -> None:
-    st.header("🚕 NYC Taxi")
+    st.header("NYC Taxi")
     st.write(
         "Every yellow cab trip in NYC, millions per month, cleaned and rolled up to daily totals. "
         "The raw files are messy, so each row is checked against cleaning rules first."
@@ -225,7 +230,7 @@ def page_taxi() -> None:
 
 
 def page_join() -> None:
-    st.header("🚕 × 🌦️ Do New Yorkers take more cabs when it rains?")
+    st.header("Do New Yorkers take more cabs when it rains?")
     st.write(
         f'Taxi trips joined to NYC weather by date. A day counts as rainy at {RAINY_IN}" '
         "of precipitation or more. Weekdays and weekends are compared separately because "
@@ -284,27 +289,27 @@ def page_join() -> None:
 
 
 def page_health() -> None:
-    st.header("🩺 Pipeline health")
+    st.header("Pipeline health")
     st.write(
         "Each pipeline runs daily in a GitHub Action: **extract → clean → data checks → publish**. "
         "If any check fails, nothing is published and the last good data stays live."
     )
     st.graphviz_chart(
-        """
-        digraph {
+        f"""
+        digraph {{
             rankdir=LR; bgcolor="transparent";
-            node [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#9db4d8",
-                  fontname="Helvetica", fontsize=11];
-            edge [color="#7d8ca3"];
-            meteo [label="Open-Meteo API", fillcolor="#f4f4f4", color="#bbbbbb"];
-            tlc   [label="NYC TLC monthly files", fillcolor="#f4f4f4", color="#bbbbbb"];
+            node [shape=box, style="rounded,filled", fillcolor="{C["subtle"]}", color="{C["border"]}",
+                  fontcolor="{C["text"]}", fontname="Helvetica", fontsize=11];
+            edge [color="{C["faint"]}"];
+            meteo [label="Open-Meteo API", fillcolor="{C["surface"]}", fontcolor="{C["muted"]}"];
+            tlc   [label="NYC TLC monthly files", fillcolor="{C["surface"]}", fontcolor="{C["muted"]}"];
             w     [label="weather pipeline"];
             t     [label="taxi pipeline"];
             j     [label="taxi × weather join"];
             out   [label="data/*.parquet\\n+ manifest.json", shape=cylinder];
-            app   [label="this dashboard", fillcolor="#e6f4ea", color="#8fc79f"];
+            app   [label="this dashboard", color="{C["accent"]}"];
             meteo -> w; tlc -> t; w -> j; t -> j; w -> out; t -> out; j -> out; out -> app;
-        }
+        }}
         """
     )
     info = manifest()
@@ -336,14 +341,14 @@ def page_health() -> None:
 
 
 PAGES = {
-    "🚕 × 🌦️ Taxi vs weather": page_join,
-    "🚕 NYC Taxi": page_taxi,
-    "🌦️ Weather": page_weather,
-    "🩺 Pipeline health": page_health,
+    "Taxi vs weather": page_join,
+    "NYC Taxi": page_taxi,
+    "Weather": page_weather,
+    "Pipeline health": page_health,
 }
 
 with st.sidebar:
-    st.title("📊 Pipeline Dashboard")
+    st.title("Pipeline Dashboard")
     choice = st.selectbox("Pipeline", list(PAGES))
     st.markdown(
         "Public data, cleaned and checked by Python pipelines that run daily.\n\n"
