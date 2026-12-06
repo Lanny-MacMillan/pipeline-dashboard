@@ -1,15 +1,15 @@
 {
   "pipelines": {
     "weather": {
-      "last_run": "2026-12-05T19:00:11+00:00",
-      "rows": 4252,
+      "last_run": "2026-12-06T18:57:45+00:00",
+      "rows": 4256,
       "source": "Open-Meteo historical weather API (open-meteo.com, CC BY 4.0)",
-      "covers": "2024-01-01 to 2026-11-28",
+      "covers": "2024-01-01 to 2026-11-29",
       "checks": [
         {
           "name": "not_empty",
           "passed": true,
-          "detail": "4,252 rows"
+          "detail": "4,256 rows"
         },
         {
           "name": "no_nulls",
@@ -59,15 +59,15 @@
         {
           "name": "fresh",
           "passed": true,
-          "detail": "latest 2026-11-28 (7 days old, limit 14)"
+          "detail": "latest 2026-11-29 (7 days old, limit 14)"
         }
       ],
       "status": "success",
-      "last_success": "2026-12-05T19:00:11+00:00",
-      "duration_s": 1.7
+      "last_success": "2026-12-06T18:57:45+00:00",
+      "duration_s": 1.2
     },
     "taxi": {
-      "last_run": "2026-12-05T19:00:12+00:00",
+      "last_run": "2026-12-06T18:57:46+00:00",
       "rows": 730,
       "raw_rows": 93450512,
       "months_processed_this_run": [],
@@ -146,11 +146,11 @@
         }
       ],
       "status": "success",
-      "last_success": "2026-12-05T19:00:12+00:00",
+      "last_success": "2026-12-06T18:57:46+00:00",
       "duration_s": 0.5
     },
     "taxi_weather": {
-      "last_run": "2026-12-05T19:00:13+00:00",
+      "last_run": "2026-12-06T18:57:47+00:00",
       "rows": 730,
       "source": "Joined from the taxi and weather pipelines",
       "covers": "2024-10-01 to 2026-09-30",
@@ -177,14 +177,14 @@
         }
       ],
       "status": "success",
-      "last_success": "2026-12-05T19:00:13+00:00",
-      "duration_s": 0.0
+      "last_success": "2026-12-06T18:57:47+00:00",
+      "duration_s": 0.1
     },
     "forecast": {
-      "last_run": "2026-12-05T19:00:13+00:00",
-      "rows": 425,
+      "last_run": "2026-12-06T18:57:47+00:00",
+      "rows": 426,
       "source": "Regression model fit to the taxi and weather pipelines",
-      "covers": "2026-10-01 to 2026-11-28",
+      "covers": "2026-10-01 to 2026-11-29",
       "metrics": {
         "backtest_days": 61,
         "backtest_mape": 5.41,
@@ -197,7 +197,7 @@
         {
           "name": "not_empty",
           "passed": true,
-          "detail": "425 rows"
+          "detail": "426 rows"
         },
         {
           "name": "unique(date)",
@@ -232,13 +232,13 @@
         {
           "name": "has_future_days",
           "passed": true,
-          "detail": "59 days forecast past the last taxi data"
+          "detail": "60 days forecast past the last taxi data"
         }
       ],
       "status": "success",
-      "last_success": "2026-12-05T19:00:13+00:00",
-      "duration_s": 0.1
+      "last_success": "2026-12-06T18:57:47+00:00",
+      "duration_s": 0.2
     }
   },
-  "generated_at": "2026-12-05T19:00:13+00:00"
+  "generated_at": "2026-12-06T18:57:47+00:00"
 }
