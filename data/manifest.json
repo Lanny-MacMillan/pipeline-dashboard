@@ -1,7 +1,7 @@
 {
   "pipelines": {
     "weather": {
-      "last_run": "2026-12-16T04:54:05+00:00",
+      "last_run": "2026-12-16T20:06:07+00:00",
       "rows": 4296,
       "source": "Open-Meteo historical weather API (open-meteo.com, CC BY 4.0)",
       "covers": "2024-01-01 to 2026-12-09",
@@ -63,11 +63,11 @@
         }
       ],
       "status": "success",
-      "last_success": "2026-12-16T04:54:05+00:00",
-      "duration_s": 2.5
+      "last_success": "2026-12-16T20:06:07+00:00",
+      "duration_s": 1.2
     },
     "taxi": {
-      "last_run": "2026-12-16T04:54:08+00:00",
+      "last_run": "2026-12-16T20:06:08+00:00",
       "rows": 730,
       "raw_rows": 93982835,
       "months_processed_this_run": [],
@@ -146,11 +146,11 @@
         }
       ],
       "status": "success",
-      "last_success": "2026-12-16T04:54:08+00:00",
-      "duration_s": 0.5
+      "last_success": "2026-12-16T20:06:08+00:00",
+      "duration_s": 0.3
     },
     "taxi_weather": {
-      "last_run": "2026-12-16T04:54:08+00:00",
+      "last_run": "2026-12-16T20:06:08+00:00",
       "rows": 730,
       "source": "Joined from the taxi and weather pipelines",
       "covers": "2024-11-01 to 2026-10-31",
@@ -177,19 +177,19 @@
         }
       ],
       "status": "success",
-      "last_success": "2026-12-16T04:54:08+00:00",
+      "last_success": "2026-12-16T20:06:08+00:00",
       "duration_s": 0.0
     },
     "forecast": {
-      "last_run": "2026-12-16T04:54:08+00:00",
+      "last_run": "2026-12-16T20:06:08+00:00",
       "rows": 405,
       "source": "Regression model fit to the taxi and weather pipelines",
       "covers": "2026-11-01 to 2026-12-09",
       "metrics": {
         "backtest_days": 61,
-        "backtest_mape": 5.36,
+        "backtest_mape": 5.37,
         "baseline_mape": 7.06,
-        "last_year_weight": 0.621,
+        "last_year_weight": 0.622,
         "r_squared": 0.733,
         "train_days": 366
       },
@@ -236,9 +236,9 @@
         }
       ],
       "status": "success",
-      "last_success": "2026-12-16T04:54:08+00:00",
+      "last_success": "2026-12-16T20:06:08+00:00",
       "duration_s": 0.1
     }
   },
-  "generated_at": "2026-12-16T04:54:09+00:00"
+  "generated_at": "2026-12-16T20:06:08+00:00"
 }
