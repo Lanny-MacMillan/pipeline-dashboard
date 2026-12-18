@@ -1,15 +1,15 @@
 {
   "pipelines": {
     "weather": {
-      "last_run": "2026-12-17T17:00:00+00:00",
-      "rows": 4300,
+      "last_run": "2026-12-18T16:32:58+00:00",
+      "rows": 4304,
       "source": "Open-Meteo historical weather API (open-meteo.com, CC BY 4.0)",
-      "covers": "2024-01-01 to 2026-12-10",
+      "covers": "2024-01-01 to 2026-12-11",
       "checks": [
         {
           "name": "not_empty",
           "passed": true,
-          "detail": "4,300 rows"
+          "detail": "4,304 rows"
         },
         {
           "name": "no_nulls",
@@ -59,15 +59,15 @@
         {
           "name": "fresh",
           "passed": true,
-          "detail": "latest 2026-12-10 (7 days old, limit 14)"
+          "detail": "latest 2026-12-11 (7 days old, limit 14)"
         }
       ],
       "status": "success",
-      "last_success": "2026-12-17T17:00:00+00:00",
+      "last_success": "2026-12-18T16:32:58+00:00",
       "duration_s": 1.1
     },
     "taxi": {
-      "last_run": "2026-12-17T17:00:02+00:00",
+      "last_run": "2026-12-18T16:32:59+00:00",
       "rows": 730,
       "raw_rows": 93982835,
       "months_processed_this_run": [],
@@ -146,11 +146,11 @@
         }
       ],
       "status": "success",
-      "last_success": "2026-12-17T17:00:02+00:00",
+      "last_success": "2026-12-18T16:32:59+00:00",
       "duration_s": 0.3
     },
     "taxi_weather": {
-      "last_run": "2026-12-17T17:00:02+00:00",
+      "last_run": "2026-12-18T16:32:59+00:00",
       "rows": 730,
       "source": "Joined from the taxi and weather pipelines",
       "covers": "2024-11-01 to 2026-10-31",
@@ -177,14 +177,14 @@
         }
       ],
       "status": "success",
-      "last_success": "2026-12-17T17:00:02+00:00",
+      "last_success": "2026-12-18T16:32:59+00:00",
       "duration_s": 0.0
     },
     "forecast": {
-      "last_run": "2026-12-17T17:00:02+00:00",
-      "rows": 406,
+      "last_run": "2026-12-18T16:32:59+00:00",
+      "rows": 407,
       "source": "Regression model fit to the taxi and weather pipelines",
-      "covers": "2026-11-01 to 2026-12-10",
+      "covers": "2026-11-01 to 2026-12-11",
       "metrics": {
         "backtest_days": 61,
         "backtest_mape": 5.37,
@@ -197,7 +197,7 @@
         {
           "name": "not_empty",
           "passed": true,
-          "detail": "406 rows"
+          "detail": "407 rows"
         },
         {
           "name": "unique(date)",
@@ -232,13 +232,13 @@
         {
           "name": "has_future_days",
           "passed": true,
-          "detail": "40 days forecast past the last taxi data"
+          "detail": "41 days forecast past the last taxi data"
         }
       ],
       "status": "success",
-      "last_success": "2026-12-17T17:00:02+00:00",
+      "last_success": "2026-12-18T16:32:59+00:00",
       "duration_s": 0.1
     }
   },
-  "generated_at": "2026-12-17T17:00:02+00:00"
+  "generated_at": "2026-12-18T16:32:59+00:00"
 }
